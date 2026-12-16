@@ -23,8 +23,8 @@ async def create_payme_link(body: PaymentLinkRequest):
     """Ссылка на оплату Payme; сумма берётся из БД."""
     return JSONResponse(content={"status": "Currently unavalible"}, status_code=status.HTTP_503_SERVICE_UNAVAILABLE)
     # order = await reserve_order(body)
-    # order_ref = OrderRef(ORDER_TYPE_BOOKING, order.order_id)
-    # return PaymentLinkResponse(url=build_payme_url(str(order_ref), order.amount, await _payme_lang(body.user_id)))
+    # order_ref = OrderRef(ORDER_TYPE_BOOKING, order["order_id"])
+    # return PaymentLinkResponse(url=build_payme_url(str(order_ref), order["amount"], await _payme_lang(body.user_id)))
 
 
 @router.api_route("", methods=["GET", "POST", "PUT", "PATCH", "DELETE"], include_in_schema=False)

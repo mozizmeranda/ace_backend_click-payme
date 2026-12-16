@@ -19,8 +19,8 @@ router = APIRouter(prefix="/payments/click", tags=["Click"])
 async def create_click_link(body: PaymentLinkRequest):
     """Ссылка на оплату Click; сумма берётся из БД."""
     order = await reserve_order(body)
-    order_ref = OrderRef(ORDER_TYPE_BOOKING, order.order_id)
-    return PaymentLinkResponse(url=build_click_url(str(order_ref), order.amount))
+    order_ref = OrderRef(ORDER_TYPE_BOOKING, order["order_id"])
+    return PaymentLinkResponse(url=build_click_url(str(order_ref), order["amount"]))
 
 
 @router.post("/prepare", include_in_schema=False)
