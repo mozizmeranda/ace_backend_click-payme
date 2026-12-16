@@ -1799,7 +1799,7 @@ class Database:
         user = await self.execute(
             "SELECT number, username FROM users WHERE id = ?", (order["telegram_id"],), fetchone=True
         )
-        title = f"{user[1]} | {user[0]}" if user else f"Booking #{order['telegram_id']}"
+        title = f"{user[1]} | {user[0]} | Click" if user else f"Booking #{order_id} | Click"
 
         event_ids = []
         for slot in order["time_slots"]:
