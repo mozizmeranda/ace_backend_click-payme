@@ -36,7 +36,7 @@ async def click_complete(request: Request):
 async def _handle(request: Request, handler, name: str) -> JSONResponse:
     """Click ждёт HTTP 200 + JSON; ошибки обработки возвращаются в поле `error`."""
     fields = await _read_fields(request)
-    logger.info("Click %s request: %s", name, _without_signature(fields))
+    logger.info("Click %s request: %s", name, fields)
     parsed = ClickRequest.parse(fields)
     try:
         response = await handler(parsed)
@@ -57,7 +57,3 @@ async def _read_fields(request: Request) -> dict:
     except ValueError:
         return {}
     return body if isinstance(body, dict) else {}
-
-
-def _without_signature(fields: dict) -> dict:
-    return {key: value for key, value in fields.items() if key != "sign_string"}
