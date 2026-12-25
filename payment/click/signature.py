@@ -24,6 +24,8 @@ def is_valid_sign(request: ClickRequest) -> bool:
         return False
 
     raw = request.raw
+    logger.warning("CLICK RAW: %r", {k: v for k, v in request.raw.items() if k != "sign_string"})
+    logger.warning("SECRET: len=%d, has_spaces=%s", len(secret), secret != secret.strip())
     parts = [raw["click_trans_id"], raw["service_id"], secret, raw["merchant_trans_id"]]
     if request.action == 1:
         parts.append(raw.get("merchant_prepare_id", ""))
