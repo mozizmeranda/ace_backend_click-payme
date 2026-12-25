@@ -1,8 +1,11 @@
 import hashlib
 import hmac
+import logging
 
 from config import config
 from payment.click.schemas import ClickRequest
+
+logger = logging.getLogger(__name__)
 
 
 def _md5(*parts: str) -> str:
@@ -17,6 +20,7 @@ def is_valid_sign(request: ClickRequest) -> bool:
     """
     secret = config.CLICK_SECRET_KEY
     if not secret:
+        logger.warning("Click sign check failed: CLICK_SECRET_KEY is empty")
         return False
 
     raw = request.raw
@@ -24,4 +28,14 @@ def is_valid_sign(request: ClickRequest) -> bool:
     if request.action == 1:
         parts.append(raw.get("merchant_prepare_id", ""))
     parts += [raw["amount"], raw["action"], raw["sign_time"]]
-    return hmac.compare_digest(_md5(*parts), raw["sign_string"].lower())
+
+    expected = _md5(*parts)
+    received = raw["sign_string"].lower()
+    if not hmac.compare_digest(expected, received):
+        masked = parts[:2] + [f"<secret len={len(secret)}>"] + parts[3:]
+        logger.warning(
+            "Click sign mismatch: expected=%s received=%s parts=%s",
+            expected, received, masked,
+        )
+        return False
+    return True

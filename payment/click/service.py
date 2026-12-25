@@ -39,12 +39,16 @@ _COMPLETE_ERRORS = {
 def _validate(request: ClickRequest | None, action: int) -> ClickError | None:
     """Проверки без обращения к БД: поля, action, service_id, подпись."""
     if request is None:
+        logger.warning("Click action=%s: missing or invalid required fields", action)
         return ClickError.BAD_REQUEST
     if request.action != action:
+        logger.warning("Click action mismatch: expected=%s got=%s", action, request.action)
         return ClickError.ACTION_NOT_FOUND
     if str(request.service_id) != config.CLICK_SERVICE_ID:
+        logger.warning("Click service_id mismatch: expected=%r got=%r", config.CLICK_SERVICE_ID, request.service_id)
         return ClickError.BAD_REQUEST
     if action == ACTION_COMPLETE and request.merchant_prepare_id is None:
+        logger.warning("Click complete: missing merchant_prepare_id")
         return ClickError.BAD_REQUEST
     if not is_valid_sign(request):
         return ClickError.SIGN_CHECK_FAILED
@@ -66,6 +70,7 @@ async def prepare(request: ClickRequest | None) -> dict:
 
     order_ref = orders.parse_order_ref(request.merchant_trans_id)
     if order_ref is None:
+        logger.warning("Click prepare: invalid merchant_trans_id=%r", request.merchant_trans_id)
         return build_response(ClickError.ORDER_NOT_FOUND, request)
     amount = _parse_amount(request.amount)
     if amount is None:
