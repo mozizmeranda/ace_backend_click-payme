@@ -68,10 +68,10 @@ async def notify_booking_paid(booking: dict) -> None:
 
 
 async def _notify_court_members(booking: dict) -> None:
-    """Уведомляет всех участников корта (calendar_members) о новой оплаченной брони."""
+    """Уведомляет подписанных участников корта (calendar_members) о новой оплаченной брони."""
     location = booking["location"]
-    members = await db.get_calendar_members(location)
-    if not members:
+    member_ids = await db.get_payment_notify_members(location)
+    if not member_ids:
         return
 
     user_info = await db.get_user_data_by_id(booking["telegram_id"])
@@ -92,8 +92,7 @@ async def _notify_court_members(booking: dict) -> None:
         f"🧾 <b>Заказ:</b> <code>booking_{booking['order_id']}</code>"
     ).replace(",", " ")
 
-    for member in members:
-        member_id = member["telegram_id"]
+    for member_id in member_ids:
         try:
             await bot.send_message(chat_id=member_id, text=text, parse_mode="HTML")
         except Exception as exc:

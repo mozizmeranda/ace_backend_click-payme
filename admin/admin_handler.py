@@ -25,4 +25,30 @@ async def get_prices(body: GetPricesBody):
     return resp
 
 
+class MemberPaymentNotifyBody(BaseModel):
+    location: str
+    telegram_id: int
+    notify_on_payment: bool
+
+
+@router.get("/court-members/payment-notify")
+async def get_court_members_payment_notify(location: str):
+    """Список участников корта и статус уведомлений об оплате."""
+    return {"location": location, "members": await db.get_calendar_members(location)}
+
+
+@router.put("/court-members/payment-notify")
+async def set_court_member_payment_notify(body: MemberPaymentNotifyBody):
+    """Включает или отключает уведомления об оплате для участника корта."""
+    updated = await db.set_member_payment_notify(body.location, body.telegram_id, body.notify_on_payment)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Участник на данном корте не найден")
+    return {
+        "status": "ok",
+        "location": body.location,
+        "telegram_id": body.telegram_id,
+        "notify_on_payment": body.notify_on_payment,
+    }
+
+
 

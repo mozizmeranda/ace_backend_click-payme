@@ -888,16 +888,35 @@ class Database:
             return False
 
     async def get_calendar_members(self, calendar_id: str) -> List[dict]:
-        sql = "SELECT calendar_id, telegram_id FROM calendar_members WHERE calendar_id=?"
+        sql = "SELECT calendar_id, telegram_id, role, COALESCE(notify_on_payment, 1) FROM calendar_members WHERE calendar_id=?"
         params = (calendar_id,)
         try:
             rows = await self.execute(sql, parameters=params, fetchall=True)
             if not rows:
                 return []
-            return [{"calendar_id": r[0], "telegram_id": r[1]} for r in rows]
+            return [
+                {"calendar_id": r[0], "telegram_id": r[1], "role": r[2], "notify_on_payment": bool(r[3])}
+                for r in rows
+            ]
         except Exception:
             logger.exception("get_calendar_members failed: calendar_id=%s", calendar_id)
             return []
+
+    async def get_payment_notify_members(self, calendar_id: str) -> List[int]:
+        rows = await self.execute(
+            "SELECT telegram_id FROM calendar_members WHERE calendar_id=? AND COALESCE(notify_on_payment, 1) = 1",
+            (calendar_id,), fetchall=True,
+        )
+        return [r[0] for r in rows] if rows else []
+
+    @serialized_transaction
+    async def set_member_payment_notify(self, calendar_id: str, telegram_id: int, enabled: bool) -> bool:
+        cursor = await self.connection.execute(
+            "UPDATE calendar_members SET notify_on_payment = ? WHERE calendar_id = ? AND telegram_id = ?",
+            (1 if enabled else 0, calendar_id, telegram_id),
+        )
+        await self.connection.commit()
+        return cursor.rowcount > 0
 
     @serialized_transaction
     async def add_member(self, calendar_id: str, telegram_id: int, role: str = "trainer") -> Optional[dict]:
@@ -2316,6 +2335,12 @@ class Database:
         col_names = {col[1] for col in (cols or [])}
         if "hot_slots_notify" not in col_names:
             await self.connection.execute("ALTER TABLE users ADD COLUMN hot_slots_notify INTEGER DEFAULT 1")
+
+        cm_cols = await self.execute("PRAGMA table_info(calendar_members)", fetchall=True)
+        cm_col_names = {col[1] for col in (cm_cols or [])}
+        if "notify_on_payment" not in cm_col_names:
+            await self.connection.execute("ALTER TABLE calendar_members ADD COLUMN notify_on_payment INTEGER DEFAULT 1")
+
         await self.connection.commit()
 
     async def _effective_slot_price(self, location: str, booking_date: str, time_slot: str) -> Optional[dict]:
