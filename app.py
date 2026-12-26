@@ -365,8 +365,8 @@ async def get_full_price_handler(body: models.GetFullPriceBody):
         last = slot_keys[-1]
         summary_time_slot = f"{first[:5]}-{last[6:]}"
 
-        prices = await db.get_prices_bulk(location, slot_keys)
-        total_price = sum(prices)
+        price_items = await db.get_effective_prices_bulk(location, booking_date, slot_keys)
+        total_price = sum(item["effective_price"] for item in price_items)
 
         delta = 15
 
