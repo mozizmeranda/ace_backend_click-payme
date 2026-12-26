@@ -64,6 +64,41 @@ async def notify_booking_paid(booking: dict) -> None:
     except Exception:
         logger.exception("Failed to notify user about paid booking %s", booking["order_id"])
 
+    await _notify_court_members(booking)
+
+
+async def _notify_court_members(booking: dict) -> None:
+    """Уведомляет всех участников корта (calendar_members) о новой оплаченной брони."""
+    location = booking["location"]
+    members = await db.get_calendar_members(location)
+    if not members:
+        return
+
+    user_info = await db.get_user_data_by_id(booking["telegram_id"])
+    phone, username = user_info if user_info else ("Неизвестно", "Неизвестно")
+    calendar = await db.get_calendar(location)
+    location_name = calendar["name"] if calendar else location
+    provider = str(booking.get("provider", "онлайн")).upper()
+    slots_text = ", ".join(booking["time_slots"])
+
+    text = (
+        f"🎾 <b>Новая оплаченная бронь ({provider})</b>\n\n"
+        f"📍 <b>Корт:</b> {location_name}\n"
+        f"📅 <b>Дата:</b> {booking['booking_date']}\n"
+        f"⏰ <b>Время:</b> {slots_text}\n"
+        f"💰 <b>Сумма:</b> {booking['amount']:,} сум\n"
+        f"👤 <b>Клиент:</b> {username} (ID: <code>{booking['telegram_id']}</code>)\n"
+        f"📞 <b>Телефон:</b> {phone}\n"
+        f"🧾 <b>Заказ:</b> <code>booking_{booking['order_id']}</code>"
+    ).replace(",", " ")
+
+    for member in members:
+        member_id = member["telegram_id"]
+        try:
+            await bot.send_message(chat_id=member_id, text=text, parse_mode="HTML")
+        except Exception as exc:
+            logger.warning("Failed to notify court member %s about booking %s: %s", member_id, booking["order_id"], exc)
+
 
 async def notify_booking_cancelled(booking: dict) -> None:
     try:

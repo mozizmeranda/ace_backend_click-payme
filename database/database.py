@@ -1829,6 +1829,7 @@ class Database:
         await self.connection.execute("DELETE FROM pending_table WHERE temporary_order_id = ?", (order_id,))
         return "ok", {
             "order_id": order_id,
+            "provider": provider,
             "telegram_id": order["telegram_id"],
             "location": order["location"],
             "booking_date": order["booking_date"],
